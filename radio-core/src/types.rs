@@ -3,9 +3,9 @@
 //! This module defines domain-specific types that enforce invariants
 //! at compile time and provide type safety throughout the codebase.
 
-use core::fmt;
 #[cfg(not(feature = "std"))]
-use micromath::F32Ext;
+use crate::math::F32Ext;
+use core::fmt;
 
 /// Frequency in Hertz with validation
 ///

@@ -10,18 +10,19 @@ categories = ["embedded", "no-std"]
 
 [features]
 default = []
-# Host builds and tests: float maths from std instead of micromath.
+# Host builds and tests: float maths from std instead of libm.
 std = []
 # `defmt::Format` for the public types (the bare-metal firmware's logging).
 defmt = ["dep:defmt", "heapless/defmt-03"]
 
 [dependencies]
-micromath = "2.1"
 fixed = "1.28"
 heapless = "0.8"
+# Float maths for no_std builds (see src/math.rs).
+libm = "0.2"
 defmt = { version = "0.3", optional = true }
 
 [dev-dependencies]
 # The tests run with std float maths (as they always have); no_std builds
-# use micromath.
+# use libm.
 sdr-radio-core = { path = ".", features = ["std"] }

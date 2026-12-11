@@ -17,9 +17,9 @@
 use super::channel::ChannelFilter;
 use super::modulation::IqSample;
 use super::receiver::{passband_for, FM_DEVIATION_HZ};
-use crate::types::Mode;
 #[cfg(not(feature = "std"))]
-use micromath::F32Ext;
+use crate::math::F32Ext;
+use crate::types::Mode;
 
 /// Rise and fall time of the CW envelope in seconds.
 const CW_RAMP_S: f32 = 0.005;

@@ -5,7 +5,7 @@
 //! real-time embedded processing.
 
 #[cfg(not(feature = "std"))]
-use micromath::F32Ext;
+use crate::math::F32Ext;
 
 /// Noise blanker for impulse noise removal
 ///

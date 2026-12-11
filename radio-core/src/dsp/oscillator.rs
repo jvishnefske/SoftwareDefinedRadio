@@ -3,9 +3,9 @@
 //! Provides oscillators for tone generation and carrier synthesis.
 //! Uses efficient algorithms suitable for embedded systems.
 
-use core::f32::consts::PI;
 #[cfg(not(feature = "std"))]
-use micromath::F32Ext;
+use crate::math::F32Ext;
+use core::f32::consts::PI;
 
 /// Sine wave oscillator using direct computation
 #[derive(Clone, Copy, Debug)]

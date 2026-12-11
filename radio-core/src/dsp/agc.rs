@@ -4,7 +4,7 @@
 //! Supports fast attack and slow decay for natural-sounding AGC.
 
 #[cfg(not(feature = "std"))]
-use micromath::F32Ext;
+use crate::math::F32Ext;
 
 /// AGC configuration
 #[derive(Clone, Copy, Debug)]

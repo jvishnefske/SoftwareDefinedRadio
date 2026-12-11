@@ -4,7 +4,7 @@
 //! Uses efficient algorithms suitable for embedded real-time processing.
 
 #[cfg(not(feature = "std"))]
-use micromath::F32Ext;
+use crate::math::F32Ext;
 
 /// Power spectrum bin for display
 #[derive(Clone, Copy, Debug, Default)]

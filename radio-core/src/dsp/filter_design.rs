@@ -14,7 +14,7 @@
 use core::f32::consts::PI;
 
 #[cfg(not(feature = "std"))]
-use micromath::F32Ext;
+use crate::math::F32Ext;
 
 /// Biquad filter coefficients (Direct Form I)
 ///

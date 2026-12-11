@@ -11,7 +11,7 @@
 use super::filter_design::{Biquad, BiquadCoeffs};
 use super::modulation::IqSample;
 #[cfg(not(feature = "std"))]
-use micromath::F32Ext;
+use crate::math::F32Ext;
 
 /// Second-order sections per rail (8th order).
 const SECTIONS: usize = 4;

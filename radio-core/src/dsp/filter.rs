@@ -3,9 +3,9 @@
 //! Provides FIR and IIR filters for audio processing.
 //! Uses fixed-point arithmetic for efficient embedded operation.
 
-use fixed::types::I1F15;
 #[cfg(not(feature = "std"))]
-use micromath::F32Ext;
+use crate::math::F32Ext;
+use fixed::types::I1F15;
 
 /// Fixed-point sample type (Q1.15 format)
 pub type Sample = I1F15;
