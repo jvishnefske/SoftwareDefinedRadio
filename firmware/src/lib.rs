@@ -62,20 +62,10 @@ pub mod hal;
 #[cfg(feature = "embedded")]
 pub mod drivers;
 
-/// Digital Signal Processing
-///
-/// Filters, oscillators, modulation/demodulation algorithms.
-pub mod dsp;
-
-/// Radio Control Logic
-///
-/// State machines and business logic for radio operation.
-pub mod radio;
-
-/// Power Management
-///
-/// Battery monitoring, USB-PD, thermal management.
-pub mod power;
+// The portable radio logic (DSP, radio control, power policy, CAT, types,
+// constants) lives in the `sdr-radio-core` crate, shared with the middleware
+// payload. It is re-exported under the paths it had here.
+pub use sdr_radio_core::{config, dsp, power, protocol, radio, types};
 
 /// User Interface
 ///
@@ -88,17 +78,6 @@ pub mod ui;
 /// CDC ACM for CAT control, USB Audio for IQ streaming.
 #[cfg(feature = "embedded")]
 pub mod usb;
-
-/// Communication Protocols
-///
-/// CAT command parser, IQ data formatting.
-pub mod protocol;
-
-/// Shared types used across modules
-pub mod types;
-
-/// System configuration and constants
-pub mod config;
 
 /// Prelude module for common imports
 #[cfg(feature = "embedded")]

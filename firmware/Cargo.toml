@@ -3,9 +3,9 @@ name = "sdr-firmware"
 version = "0.1.0"
 edition = "2021"
 authors = ["SDR Project Team"]
-description = "Embedded firmware for STM32G474-based SDR transceiver"
+description = "Bare-metal shell (HAL, drivers, UI, USB) for the STM32G474 SDR transceiver; the radio logic is sdr-radio-core"
 license = "MIT OR Apache-2.0"
-repository = "https://github.com/sdr-project/sdr-firmware"
+repository = "https://github.com/jvishnefske/SoftwareDefinedRadio"
 keywords = ["embedded", "sdr", "radio", "stm32", "ham-radio"]
 categories = ["embedded", "no-std"]
 
@@ -19,6 +19,10 @@ path = "src/main.rs"
 required-features = ["embedded"]
 
 [dependencies]
+# The portable radio logic (DSP, radio control, CAT, types), shared with the
+# middleware payload in ../payload.
+sdr-radio-core = { path = "../radio-core" }
+
 # Async runtime - Embassy (only for embedded)
 embassy-executor = { version = "0.7", features = ["arch-cortex-m", "executor-thread", "defmt"], optional = true }
 embassy-time = { version = "0.4", features = ["defmt", "defmt-timestamp-uptime"], optional = true }
@@ -39,9 +43,8 @@ embedded-hal-async = { version = "1.0", optional = true }
 embedded-io = { version = "0.6", optional = true }
 embedded-io-async = { version = "0.6", optional = true }
 
-# DSP - Fixed-point and math
+# Float maths for the ADC conversions (no_std)
 micromath = "2.1"
-fixed = "1.28"
 
 # Display (only for embedded)
 ssd1306 = { version = "0.9", optional = true }
@@ -106,44 +109,9 @@ embedded = [
     "dep:panic-probe",
     "dep:cortex-m",
     "dep:cortex-m-rt",
+    "sdr-radio-core/defmt",
 ]
 # Enable USB Power Delivery support (requires X-CUBE-TCPP)
 usb-pd = []
 # Enable std for host testing (disables embedded dependencies)
-std = []
-
-# Allow tests to build with std
-[[test]]
-name = "dsp_tests"
-path = "tests/dsp_tests.rs"
-required-features = ["std"]
-
-[[test]]
-name = "types_tests"
-path = "tests/types_tests.rs"
-required-features = ["std"]
-
-[[test]]
-name = "oscillator_tests"
-path = "tests/oscillator_tests.rs"
-required-features = ["std"]
-
-[[test]]
-name = "agc_tests"
-path = "tests/agc_tests.rs"
-required-features = ["std"]
-
-[[test]]
-name = "modulation_tests"
-path = "tests/modulation_tests.rs"
-required-features = ["std"]
-
-[[test]]
-name = "protocol_tests"
-path = "tests/protocol_tests.rs"
-required-features = ["std"]
-
-[[test]]
-name = "radio_tests"
-path = "tests/radio_tests.rs"
-required-features = ["std"]
+std = ["sdr-radio-core/std"]

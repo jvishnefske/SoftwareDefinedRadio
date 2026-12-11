@@ -1,0 +1,22 @@
+[package]
+name = "sdr-radio-core"
+description = "Portable radio logic of the SDR transceiver: DSP, modulation, AGC, keyer, VFO, Si5351 maths, state machine and CAT parsing. no_std, no hardware access"
+version.workspace = true
+edition = "2021"
+license.workspace = true
+repository.workspace = true
+keywords = ["sdr", "radio", "dsp", "ham-radio", "no-std"]
+categories = ["embedded", "no-std"]
+
+[features]
+default = []
+# Host builds and tests: float maths from std instead of micromath.
+std = []
+# `defmt::Format` for the public types (the bare-metal firmware's logging).
+defmt = ["dep:defmt", "heapless/defmt-03"]
+
+[dependencies]
+micromath = "2.1"
+fixed = "1.28"
+heapless = "0.8"
+defmt = { version = "0.3", optional = true }
