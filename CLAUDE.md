@@ -1,3 +1,50 @@
+# SDR Transceiver: working notes
+
+## Software layout and rules
+
+Two Rust workspaces and one front end:
+
+```
+Cargo.toml        root workspace
+├── radio-core/   sdr-radio-core: portable radio logic, no_std, NO hardware access
+├── api/          sdr-api: control API wire schema (the only place it is defined)
+├── payload/      sdr-payload: middleware payload, wasm32-unknown-unknown
+├── iqgen/        sdr-iqgen: test signal generator payload
+└── tools/        sdr-tools: host tools for payload-sim
+firmware/         bare-metal STM32G474 shell, own workspace (thumbv7em-none-eabihf)
+sdr_frontend/     browser front end, own workspace
+docs/api.md       control API and stream formats, kept in step with api/
+```
+
+Rules:
+
+- Radio logic goes in `radio-core`, never in `payload/` or `firmware/`.
+  `radio-core` must build for the host, wasm32 and thumbv7em and must not
+  touch hardware.
+- A change to a key, command, record or stream format is made in
+  `api/src/lib.rs` and `docs/api.md` together. Records only grow at the
+  end within an `API_VERSION`.
+- The payload reaches hardware only through the `Hardware` trait
+  (`payload/src/hardware.rs`); `board.rs` maps it to `mw_payload`
+  peripherals. `Radio` stays generic so host tests run it against fakes.
+- The middleware dependency is a pinned git revision in the root
+  `Cargo.toml`; `MIDDLEWARE_REV` in `.github/workflows/ci.yml` must be the
+  same revision. Do not use a local path.
+- No heap in the payload: one 64 KiB page, no allocator.
+- Float maths in `no_std` code comes from `math::F32Ext` in `radio-core`
+  (libm), not micromath: its approximations cost 20 to 30 dB of SNR here.
+
+Commands (`just --list`): `just build`, `just test`, `just sim`,
+`just deploy` (`just mw=mw deploy` once middleware ships the single `mw`
+binary). On NixOS wrap cargo in `nix shell nixpkgs#gcc -c` for a host
+linker.
+
+Gates, all in CI: `cargo fmt --check` (both workspaces), clippy with
+`-D warnings` (host, wasm32, firmware), tests, line coverage of the root
+workspace with a floor (raise it, never lower it), cargo-deny (both
+workspaces), shellcheck, the embedded build, and the payload job (wasm32
+build, middleware `abi-check`, `scripts/sim-check.sh` in `payload-sim`).
+
 # KiCad Schematic and DFM Workflow
 
 ## Project Structure

@@ -19,7 +19,7 @@ mw-payload = { workspace = true, features = ["panic-handler"] }
 # The sample batch codec (`stream::samples`), the same one the SDK uses.
 middleware = { workspace = true }
 embedded-hal = "1.0"
-heapless = "0.8"
+heapless = "0.9.4"
 
 [dev-dependencies]
 # Host tests use std float maths; the wasm32 image uses libm.

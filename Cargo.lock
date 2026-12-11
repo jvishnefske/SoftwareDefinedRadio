@@ -166,21 +166,11 @@ dependencies = [
 
 [[package]]
 name = "heapless"
-version = "0.8.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0bfb9eb618601c89945a70e254898da93b13be0388091d42117462b265bb3fad"
-dependencies = [
- "defmt 0.3.101",
- "hash32",
- "stable_deref_trait",
-]
-
-[[package]]
-name = "heapless"
 version = "0.9.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "411fdef4df93751117bd9ef8caa0e7f99c65dafec5bd84313eb8e2fdd75e32f2"
 dependencies = [
+ "defmt 1.2.0",
  "hash32",
  "stable_deref_trait",
 ]
@@ -202,7 +192,7 @@ name = "middleware"
 version = "26.11.21"
 source = "git+https://github.com/jvishnefske/middleware?rev=5151cbc7b2f82bb98667b7582066f86cfc04b98f#5151cbc7b2f82bb98667b7582066f86cfc04b98f"
 dependencies = [
- "heapless 0.9.4",
+ "heapless",
  "sha2",
 ]
 
@@ -250,7 +240,7 @@ name = "sdr-payload"
 version = "0.2.0"
 dependencies = [
  "embedded-hal",
- "heapless 0.8.0",
+ "heapless",
  "middleware",
  "mw-payload",
  "sdr-api",
@@ -263,7 +253,7 @@ version = "0.2.0"
 dependencies = [
  "defmt 0.3.101",
  "fixed",
- "heapless 0.8.0",
+ "heapless",
  "libm",
  "sdr-radio-core",
 ]

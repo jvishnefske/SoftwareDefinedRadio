@@ -13,11 +13,11 @@ default = []
 # Host builds and tests: float maths from std instead of libm.
 std = []
 # `defmt::Format` for the public types (the bare-metal firmware's logging).
-defmt = ["dep:defmt", "heapless/defmt-03"]
+defmt = ["dep:defmt", "heapless/defmt"]
 
 [dependencies]
 fixed = "1.28"
-heapless = "0.8"
+heapless = "0.9.4"
 # Float maths for no_std builds (see src/math.rs).
 libm = "0.2"
 defmt = { version = "0.3", optional = true }
