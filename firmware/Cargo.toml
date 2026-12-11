@@ -44,7 +44,7 @@ embedded-io = { version = "0.6", optional = true }
 embedded-io-async = { version = "0.6", optional = true }
 
 # Float maths for the ADC conversions (no_std)
-micromath = "2.1"
+micromath = { version = "2.1", optional = true }
 
 # Display (only for embedded)
 ssd1306 = { version = "0.9", optional = true }
@@ -52,7 +52,7 @@ embedded-graphics = { version = "0.8", optional = true }
 embedded-graphics-core = { version = "0.4", optional = true }
 
 # Utilities
-heapless = { version = "0.8", features = ["defmt-03"] }
+heapless = { version = "0.9.4", features = ["defmt"] }
 static_cell = { version = "2.1", optional = true }
 critical-section = { version = "1.2", optional = true }
 
@@ -90,6 +90,7 @@ default = ["embedded"]
 # Enable embedded/no_std mode with all hardware support
 embedded = [
     "dep:embassy-executor",
+    "dep:micromath",
     "dep:embassy-time",
     "dep:embassy-stm32",
     "dep:embassy-usb",

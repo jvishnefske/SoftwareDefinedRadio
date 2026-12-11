@@ -8,17 +8,27 @@ on:
 
 env:
   CARGO_TERM_COLOR: always
+  # One toolchain for every job, so a new stable cannot change the gate.
+  RUST_TOOLCHAIN: "1.100.1"
+  # The middleware revision the payload is built against (Cargo.toml pins
+  # the same one); payload-sim and abi-check are built from it.
+  MIDDLEWARE_REV: 5151cbc7b2f82bb98667b7582066f86cfc04b98f
 
+# Two workspaces are checked: the root one (radio-core, api, payload,
+# iqgen, tools) and firmware/ (the bare-metal STM32G474 shell).
 jobs:
   fmt:
     name: Format
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@master
         with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
           components: rustfmt
-      - name: Check formatting
+      - name: Check formatting (radio workspace)
+        run: cargo fmt --all -- --check
+      - name: Check formatting (firmware)
         run: cargo fmt --manifest-path firmware/Cargo.toml --all -- --check
 
   clippy:
@@ -26,33 +36,127 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@master
         with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
           components: clippy
+          targets: wasm32-unknown-unknown
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: firmware
-      - name: Clippy (std)
-        run: cargo clippy --manifest-path firmware/Cargo.toml --no-default-features --features std --target x86_64-unknown-linux-gnu
+          workspaces: |
+            .
+            firmware
+      - name: Clippy (radio workspace, host)
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Clippy (payloads, wasm32)
+        run: cargo clippy -p sdr-payload -p sdr-iqgen --target wasm32-unknown-unknown -- -D warnings
+      - name: Clippy (firmware, std)
+        run: cargo clippy --manifest-path firmware/Cargo.toml --no-default-features --features std --target x86_64-unknown-linux-gnu --all-targets -- -D warnings
 
   test:
     name: Test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: firmware
-      - name: Run tests
+          workspaces: |
+            .
+            firmware
+      - name: Run tests (radio workspace)
+        run: cargo test --workspace
+      - name: Run tests (firmware)
         run: cargo test --manifest-path firmware/Cargo.toml --no-default-features --features std --target x86_64-unknown-linux-gnu
+
+  coverage:
+    name: Coverage
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+          components: llvm-tools-preview
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-llvm-cov@0.8.7
+      # The floor sits just below the measured line coverage of the radio
+      # workspace (91.6 %); raise it when coverage rises, never lower it.
+      - name: Coverage (radio workspace)
+        run: cargo llvm-cov --workspace --lcov --output-path lcov.info --fail-under-lines 90
+      - name: Coverage summary
+        if: always()
+        run: |
+          cargo llvm-cov report --summary-only | tee coverage-summary.txt
+          echo "::notice title=Coverage (regions, functions, lines)::$(grep '^TOTAL' coverage-summary.txt | tr -s ' ')"
+      - name: Upload lcov report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lcov
+          path: lcov.info
+          if-no-files-found: ignore
+
+  payload:
+    name: Payload (wasm32, ABI check, simulator)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - name: Build payloads (wasm32)
+        run: cargo build --release --target wasm32-unknown-unknown -p sdr-payload -p sdr-iqgen
+      - name: Build tools
+        run: cargo build --release -p sdr-tools
+      - name: Fetch middleware at the pinned revision
+        run: |
+          git init -q "$RUNNER_TEMP/middleware"
+          cd "$RUNNER_TEMP/middleware"
+          git remote add origin https://github.com/jvishnefske/middleware
+          git fetch -q --depth 1 origin "$MIDDLEWARE_REV"
+          git checkout -q FETCH_HEAD
+      - name: Build payload-sim
+        run: cargo build --release -p payload-sim --manifest-path "$RUNNER_TEMP/middleware/Cargo.toml"
+      - name: ABI check
+        run: |
+          cd "$RUNNER_TEMP/middleware/payloads"
+          cargo run -q -p abi-check --target x86_64-unknown-linux-gnu -- \
+            "$GITHUB_WORKSPACE/target/wasm32-unknown-unknown/release/sdr_payload.wasm" \
+            "$GITHUB_WORKSPACE/target/wasm32-unknown-unknown/release/sdr_iqgen.wasm"
+      - name: Simulator (I/Q in, audio out, per mode)
+        run: PATH="$RUNNER_TEMP/middleware/target/release:$PATH" scripts/sim-check.sh
+      - name: Upload payload image
+        uses: actions/upload-artifact@v4
+        with:
+          name: sdr-payload
+          path: |
+            target/wasm32-unknown-unknown/release/sdr_payload.wasm
+            target/wasm32-unknown-unknown/release/sdr_iqgen.wasm
+
+  shellcheck:
+    name: Shellcheck
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      # shellcheck is preinstalled on the pinned runner image.
+      - run: shellcheck scripts/*.sh
 
   deny:
     name: Cargo Deny
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: EmbarkStudios/cargo-deny-action@v2
+      - name: Radio workspace
+        uses: EmbarkStudios/cargo-deny-action@v2
+      - name: Firmware
+        uses: EmbarkStudios/cargo-deny-action@v2
         with:
           manifest-path: firmware/Cargo.toml
 
@@ -61,8 +165,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@master
         with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
           targets: thumbv7em-none-eabihf
       - uses: Swatinem/rust-cache@v2
         with:

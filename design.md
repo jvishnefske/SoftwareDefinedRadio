@@ -108,7 +108,39 @@ The following sheet pins on the main sheet are missing corresponding labels in s
 
 ---
 
+## Middleware Payload Status (2026-12-11)
+
+The radio application is a payload for jvishnefske/middleware (ABI 10,
+revision 5151cbc). See README.md for structure and feasibility and
+docs/api.md for the control API and stream formats.
+
+| ID | Requirement | Status | Verified by |
+|----|-------------|--------|-------------|
+| MP-001 | Portable radio logic is a `no_std` library without hardware access (`radio-core`) | [x] | 567 host tests moved from `firmware/`; builds for wasm32 and thumbv7em |
+| MP-002 | Control API on served keys with a versioned schema defined once (`api`) | [x] | `sdr-api` tests; `payload` `radio::tests`; docs/api.md |
+| MP-003 | Get/set mode, frequency/band, bandwidth, AGC, T/R, power, keyer; read state and meters | [x] | `payload` `radio::tests` (36 tests); `scripts/sim-check.sh` |
+| MP-004 | Streams over declared channels: `iq`, `audio`, `tx_audio`, `tx_iq`, `spectrum` | [x] | `the_image_declares_the_five_documented_channels`; `scripts/sim-check.sh` (tone and SNR per mode) |
+| MP-005 | Hardware through SDK peripherals behind a trait (I2C, GPIO, PWM, ADC, timer) | [x] simulator only | `payload` `board`/`si5351` tests; I2C writes seen in payload-sim. No hardware |
+| MP-006 | Image passes the middleware ABI check and runs in payload-sim | [x] | CI job "Payload" |
+| MP-007 | Real-time DSP on a microcontroller host | [ ] not feasible interpreted | 43.3 M fuel/s needed at 48 kHz against about 1.4 M fuel/s measured on an MCU; needs a native DSP driver in the base firmware (README "Middleware gaps") |
+| MP-008 | Real-time DSP on the Linux node | [x] by measurement in payload-sim (20× real time on an i5-13600K); not run on `mw-posix-node` itself | README |
+| MP-009 | Digital-mode modem (PSK31) inside the payload | [ ] | not included; `sdr_frontend/crates/sdr-mode-psk31` is separate. Digital modes run through USB/LSB audio |
+
+Requirement notes: FR-002 (modes), FR-007 (CAT, on key `app/sdr/cat`
+instead of USB CDC), FR-009 (Si5351) and FR-010 (SWR protection) are
+implemented by the payload and verified in simulation only; their
+"Validated" boxes stay open until hardware exists. FR-004/FR-005 (OLED,
+encoder) and FR-008 (USB audio) are not part of the payload: a client of
+the API and the `audio`/`tx_audio` channels takes their place.
+
+---
+
 ## Firmware Implementation Status
+
+Since 2026-12-11 the modules marked "radio-core" below live in the
+`radio-core` crate (types, dsp/\*, radio/\*, power, protocol, config);
+`firmware/` keeps hal/\*, drivers/\*, usb, ui and main and re-exports the
+rest. Host tests: 567 in `radio-core`, 27 (encoder) in `firmware`.
 
 ### Module Status
 
@@ -215,3 +247,4 @@ cargo build --release: PASS (embedded target, thumbv7em-none-eabihf)
 | 2.7 | 2025-12-26 | Added IqSample methods (normalize, scale, add, sub), Hilbert/SSB roundtrip tests, 9 tests, total 575 |
 | 2.8 | 2025-12-26 | Added DSP latency tests (PF-005 validation), 4 tests, total 579 |
 | 2.9 | 2025-12-26 | Added band edge, mode BFO/bandwidth, SWR threshold tests, 15 tests, total 594 |
+| 3.0 | 2026-12-11 | Radio logic split into `radio-core`; middleware payload, control API, stream channels; no_std float maths via libm; heapless 0.9.4 |
