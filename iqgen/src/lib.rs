@@ -127,7 +127,7 @@ impl Phasor {
 
     /// The current value, then one step on. Renormalised every step
     /// (first-order), so the magnitude does not drift.
-    pub fn next(&mut self) -> (f64, f64) {
+    pub fn step(&mut self) -> (f64, f64) {
         let out = (self.re, self.im);
         let re = self.re * self.step_re - self.im * self.step_im;
         let im = self.re * self.step_im + self.im * self.step_re;
@@ -209,8 +209,8 @@ impl Generator {
     }
 
     fn pair(&mut self) -> (i16, i16) {
-        let (a_re, a_im) = self.a.next();
-        let (b_re, b_im) = self.b.next();
+        let (a_re, a_im) = self.a.step();
+        let (b_re, b_im) = self.b.step();
         let (i, q) = match self.signal {
             Signal::Off => (0.0, 0.0),
             Signal::TwoTone | Signal::Lossy => (0.2 * (a_re + b_re), 0.2 * (a_im + b_im)),
@@ -229,7 +229,7 @@ impl Generator {
             return None;
         }
         let mut values = [0i16; 2 * PAIRS_PER_BATCH];
-        for pair in values.chunks_exact_mut(2) {
+        for pair in values.as_chunks_mut::<2>().0 {
             let (i, q) = self.pair();
             pair[0] = i;
             pair[1] = q;
@@ -247,7 +247,7 @@ impl Generator {
         };
         self.index += PAIRS_PER_BATCH as u64;
         self.batches = self.batches.wrapping_add(1);
-        if self.signal == Signal::Lossy && self.batches % 10 == 0 {
+        if self.signal == Signal::Lossy && self.batches.is_multiple_of(10) {
             return None;
         }
         samples::encode_i16(&header, &values, out).ok()
@@ -258,7 +258,7 @@ impl Generator {
     pub fn audio_batch(&mut self, out: &mut [u8; MAX_BATCH]) -> Option<usize> {
         let mut values = [0i16; AUDIO_PER_BATCH];
         for v in &mut values {
-            *v = quantise(0.5 * self.audio.next().1);
+            *v = quantise(0.5 * self.audio.step().1);
         }
         let header = BatchHeader {
             kind: SensorKind::Microphone,
@@ -334,18 +334,18 @@ impl IqGen {
         let mut out = [0u8; MAX_BATCH];
         // After a stall, catch up at most four batches a call.
         for _ in 0..periods.min(4) {
-            if let Some(len) = self.generator.iq_batch(&mut out) {
-                if publish(&mut self.iq, IQ_KEY, &out[..len]).is_err() {
-                    self.refused = self.refused.wrapping_add(1);
-                }
+            if let Some(len) = self.generator.iq_batch(&mut out)
+                && publish(&mut self.iq, IQ_KEY, &out[..len]).is_err()
+            {
+                self.refused = self.refused.wrapping_add(1);
             }
             self.audio_due_us += self.generator.period_us();
             while self.audio_due_us >= 10_000 {
                 self.audio_due_us -= 10_000;
-                if let Some(len) = self.generator.audio_batch(&mut out) {
-                    if publish(&mut self.audio, AUDIO_KEY, &out[..len]).is_err() {
-                        self.refused = self.refused.wrapping_add(1);
-                    }
+                if let Some(len) = self.generator.audio_batch(&mut out)
+                    && publish(&mut self.audio, AUDIO_KEY, &out[..len]).is_err()
+                {
+                    self.refused = self.refused.wrapping_add(1);
                 }
             }
         }
@@ -404,7 +404,9 @@ mod tests {
             let batch = samples::decode(&out[..len]).unwrap();
             let v: Vec<i16> = batch.i16_values().collect();
             all.extend(
-                v.chunks_exact(2)
+                v.as_chunks::<2>()
+                    .0
+                    .iter()
                     .map(|p| (f64::from(p[0]) / 32768.0, f64::from(p[1]) / 32768.0)),
             );
         }

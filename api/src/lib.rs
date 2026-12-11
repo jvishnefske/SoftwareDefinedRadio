@@ -390,7 +390,8 @@ pub enum Command<'a> {
     Volume(u8),
     /// Code 7, `u8` 0 or 1: transmit request.
     Ptt(bool),
-    /// Code 8, `u8`: transmit power in percent of 5 W, 0–100.
+    /// Code 8, `u8`: transmit power in percent of 5 W, 0–100. While
+    /// transmitting it applies from the next transmission.
     Power(u8),
     /// Code 9, `u8`: keyer speed in words per minute, 5–50.
     KeyerSpeed(u8),
@@ -398,7 +399,7 @@ pub enum Command<'a> {
     KeyerMode(KeyerMode),
     /// Code 11, `u16`: CW pitch in Hz, 300–1200.
     CwPitch(u16),
-    /// Code 12, `u8`: go to a band (its lower edge plus the usual offset)
+    /// Code 12, `u8`: go to a band (its lower edge)
     /// in the band's usual sideband.
     Band(Band),
     /// Code 13, `i16`: receive offset in Hz, −9999–9999; 0 turns RIT off.

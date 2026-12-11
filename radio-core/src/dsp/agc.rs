@@ -84,6 +84,11 @@ pub struct Agc {
     attack_coeff: f32,
     /// Decay coefficient (cached)
     decay_coeff: f32,
+    /// Largest gain, linear (cached: `powf` per sample is the costliest
+    /// operation of the chain under an interpreter)
+    max_gain: f32,
+    /// Smallest gain, linear (cached)
+    min_gain: f32,
 }
 
 impl Agc {
@@ -100,6 +105,8 @@ impl Agc {
             hang_counter: 0,
             attack_coeff,
             decay_coeff,
+            max_gain: db_to_linear(config.max_gain_db),
+            min_gain: db_to_linear(config.min_gain_db),
         }
     }
 
@@ -124,13 +131,11 @@ impl Agc {
         let desired_gain = if self.envelope > 0.0001 {
             self.config.target_level / self.envelope
         } else {
-            self.db_to_linear(self.config.max_gain_db)
+            self.max_gain
         };
 
         // Clamp gain to limits
-        let max_gain = self.db_to_linear(self.config.max_gain_db);
-        let min_gain = self.db_to_linear(self.config.min_gain_db);
-        let clamped_gain = desired_gain.clamp(min_gain, max_gain);
+        let clamped_gain = desired_gain.clamp(self.min_gain, self.max_gain);
 
         // Smooth gain changes
         if clamped_gain < self.gain {
@@ -174,11 +179,13 @@ impl Agc {
         self.config = config;
         self.attack_coeff = config.attack_coeff();
         self.decay_coeff = config.decay_coeff();
+        self.max_gain = db_to_linear(config.max_gain_db);
+        self.min_gain = db_to_linear(config.min_gain_db);
     }
+}
 
-    fn db_to_linear(&self, db: f32) -> f32 {
-        10.0f32.powf(db / 20.0)
-    }
+fn db_to_linear(db: f32) -> f32 {
+    10.0f32.powf(db / 20.0)
 }
 
 impl Default for Agc {

@@ -250,7 +250,7 @@ pub struct Radio<H: Hardware, O: Output, P: Publisher> {
 }
 
 impl<H: Hardware, O: Output, P: Publisher> Radio<H, O, P> {
-    /// A radio on 7.074 MHz USB, receiving, with medium AGC, full volume
+    /// A radio on 7.074 MHz USB, receiving, at half power, with medium AGC, full volume
     /// and the spectrum off. Programs the local oscillator.
     pub fn new(hw: H, out: Outputs<O>, publisher: P) -> Self {
         let frequency = Frequency::from_hz(sdr_radio_core::config::DEFAULT_FREQUENCY_HZ)
@@ -371,10 +371,10 @@ impl<H: Hardware, O: Output, P: Publisher> Radio<H, O, P> {
             }
         }
         let filter = self.state.band().map(Band::lpf_index);
-        if let Some(index) = filter {
-            if force || self.filter_index != filter {
-                self.hw.select_filter(index);
-            }
+        if let Some(index) = filter
+            && (force || self.filter_index != filter)
+        {
+            self.hw.select_filter(index);
         }
         self.filter_index = filter;
     }
@@ -1000,11 +1000,11 @@ impl<H: Hardware, O: Output, P: Publisher> Radio<H, O, P> {
         };
         let header = batch.header;
         self.set_rx_rate(header.rate_hz);
-        if let Some(expected) = self.iq_next {
-            if header.first_index > expected {
-                let lost = u32::try_from(header.first_index - expected).unwrap_or(u32::MAX);
-                self.iq_lost = self.iq_lost.saturating_add(lost);
-            }
+        if let Some(expected) = self.iq_next
+            && header.first_index > expected
+        {
+            let lost = u32::try_from(header.first_index - expected).unwrap_or(u32::MAX);
+            self.iq_lost = self.iq_lost.saturating_add(lost);
         }
         self.iq_next = Some(header.next_index());
         self.last_iq_ms = Some(self.now_ms);
@@ -1147,13 +1147,17 @@ impl<H: Hardware, O: Output, P: Publisher> Radio<H, O, P> {
         };
         self.spectrum_seq = self.spectrum_seq.wrapping_add(1);
         let mut message = [0u8; api::SpectrumHeader::LEN + FFT_SIZE];
-        if let Ok(at) = header.encode(&mut message) {
-            if let Some(dst) = message.get_mut(at..at + FFT_SIZE) {
-                dst.copy_from_slice(&bins);
-                if !send(&mut self.out.spectrum, &message) {
-                    self.dropped = self.dropped.wrapping_add(1);
-                }
+        if let Ok(at) = header.encode(&mut message)
+            && let Some(dst) = message.get_mut(at..at + FFT_SIZE)
+        {
+            dst.copy_from_slice(&bins);
+            if !send(&mut self.out.spectrum, &message) {
+                self.dropped = self.dropped.wrapping_add(1);
             }
         }
     }
 }
+
+#[cfg(test)]
+#[path = "radio_tests.rs"]
+mod tests;

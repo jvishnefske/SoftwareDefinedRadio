@@ -55,7 +55,7 @@ pub mod simlog {
     }
 
     fn hex(text: &str) -> Option<Vec<u8>> {
-        if text.len() % 2 != 0 {
+        if !text.len().is_multiple_of(2) {
             return None;
         }
         (0..text.len() / 2)
@@ -143,7 +143,7 @@ pub mod analysis {
             match h.channels {
                 2 => self
                     .samples
-                    .extend(values.chunks_exact(2).map(|p| (p[0], p[1]))),
+                    .extend(values.as_chunks::<2>().0.iter().map(|p| (p[0], p[1]))),
                 _ => self.samples.extend(values.iter().map(|v| (*v, 0.0))),
             }
         }
