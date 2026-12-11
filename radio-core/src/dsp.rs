@@ -9,10 +9,14 @@
 
 pub mod agc;
 pub mod audio_chain;
+pub mod channel;
+pub mod fft;
 pub mod filter;
 pub mod filter_design;
 pub mod modulation;
 pub mod noise_reduction;
 pub mod oscillator;
+pub mod receiver;
 pub mod si5351_calc;
 pub mod spectrum;
+pub mod transmitter;
