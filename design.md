@@ -118,7 +118,7 @@ docs/api.md for the control API and stream formats.
 |----|-------------|--------|-------------|
 | MP-001 | Portable radio logic is a `no_std` library without hardware access (`radio-core`) | [x] | 567 host tests moved from `firmware/`; builds for wasm32 and thumbv7em |
 | MP-002 | Control API on served keys with a versioned schema defined once (`api`) | [x] | `sdr-api` tests; `payload` `radio::tests`; docs/api.md |
-| MP-003 | Get/set mode, frequency/band, bandwidth, AGC, T/R, power, keyer; read state and meters | [x] | `payload` `radio::tests` (36 tests); `scripts/sim-check.sh` |
+| MP-003 | Get/set mode, frequency/band, bandwidth, AGC, T/R, power, keyer; read state and meters | [x] | `payload` host tests (36); `scripts/sim-check.sh` |
 | MP-004 | Streams over declared channels: `iq`, `audio`, `tx_audio`, `tx_iq`, `spectrum` | [x] | `the_image_declares_the_five_documented_channels`; `scripts/sim-check.sh` (tone and SNR per mode) |
 | MP-005 | Hardware through SDK peripherals behind a trait (I2C, GPIO, PWM, ADC, timer) | [x] simulator only | `payload` `board`/`si5351` tests; I2C writes seen in payload-sim. No hardware |
 | MP-006 | Image passes the middleware ABI check and runs in payload-sim | [x] | CI job "Payload" |
