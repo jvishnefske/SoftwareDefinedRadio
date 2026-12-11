@@ -12,7 +12,7 @@
 //!
 //! # Features
 //!
-//! * `std` — float maths from `std` instead of `micromath` (host tests).
+//! * `std` — float maths from `std` instead of `libm` (host tests).
 //! * `defmt` — `defmt::Format` for the public types.
 //!
 //! # Design Principles
@@ -25,6 +25,9 @@
 #![cfg_attr(not(feature = "std"), no_std)]
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
+
+/// Float maths for `no_std` builds
+pub mod math;
 
 /// Digital Signal Processing
 ///

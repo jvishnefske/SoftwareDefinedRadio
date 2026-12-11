@@ -957,3 +957,26 @@ fn a_stream_goes_stale_a_second_after_its_last_batch() {
     run_ms(&mut r, 1, 1100);
     assert_eq!(r.state().flags & flags::IQ_LIVE, 0);
 }
+
+#[test]
+fn a_bridge_without_forward_power_is_not_an_swr_reading() {
+    // No drive yet, or a node whose ADC pins read 0: forward 0 would
+    // compute as an infinite SWR and trip the transmitter at key-up.
+    let mut r = radio();
+    r.hardware().swr = Some(SwrReading {
+        forward: 0,
+        reflected: 0,
+    });
+    let t = key_up(&mut r);
+    run_ms(&mut r, t + 1, 50);
+    assert_eq!(r.state().tx_state, api::TxState::Tx);
+    assert_eq!(r.meters().flags & meter_flags::SWR_VALID, 0);
+    r.hardware().swr = Some(SwrReading {
+        forward: 2000,
+        reflected: 80,
+    });
+    run_ms(&mut r, t + 52, 20);
+    let m = r.meters();
+    assert_eq!(m.flags & meter_flags::SWR_VALID, meter_flags::SWR_VALID);
+    assert!((140..160).contains(&m.swr_x100), "{}", m.swr_x100);
+}

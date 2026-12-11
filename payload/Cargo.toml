@@ -22,5 +22,5 @@ embedded-hal = "1.0"
 heapless = "0.8"
 
 [dev-dependencies]
-# Host tests use std float maths; the wasm32 image uses micromath.
+# Host tests use std float maths; the wasm32 image uses libm.
 sdr-radio-core = { path = "../radio-core", features = ["std"] }

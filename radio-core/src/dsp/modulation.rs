@@ -8,7 +8,7 @@ use super::oscillator::{Nco, QuadratureOscillator};
 use crate::types::Mode;
 // F32Ext provides sqrt, sin, cos, atan2 for no_std; in std these are built-in
 #[cfg(not(feature = "std"))]
-use micromath::F32Ext;
+use crate::math::F32Ext;
 
 /// IQ sample pair
 #[derive(Clone, Copy, Debug, Default)]

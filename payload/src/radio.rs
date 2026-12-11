@@ -66,6 +66,10 @@ const CW_HANG_MS: u32 = 300;
 const MAX_STEP_MS: u32 = 100;
 /// The SWR bridge is read at most this often, in ms.
 const SWR_PERIOD_MS: u32 = 10;
+/// Forward readings below this (of 4095) are no transmitter output: there
+/// is no SWR to compute from them, and the bridge reads 0 for the first
+/// milliseconds after the PA is enabled.
+const MIN_FORWARD_RAW: u16 = 64;
 /// Scale of an `i16` sample to ±1.0.
 const I16_SCALE: f32 = 1.0 / 32768.0;
 
@@ -718,8 +722,9 @@ impl<H: Hardware, O: Output, P: Publisher> Radio<H, O, P> {
         self.swr_age_ms = self.swr_age_ms.saturating_add(elapsed_ms);
         if self.txc.state() == TxState::Tx && self.swr_age_ms >= SWR_PERIOD_MS {
             self.swr_age_ms = 0;
-            if let Some(reading) = self.hw.read_swr() {
-                self.swr = Some(reading);
+            let reading = self.hw.read_swr();
+            self.swr = reading.filter(|r| r.forward >= MIN_FORWARD_RAW);
+            if let Some(reading) = self.swr {
                 self.txc.update_swr(reading);
                 if self.txc.state() == TxState::Inhibited {
                     // Above 5:1 the controller stops at once: drop the PA

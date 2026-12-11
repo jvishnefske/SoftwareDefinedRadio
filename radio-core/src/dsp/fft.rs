@@ -11,7 +11,7 @@
 
 use super::modulation::IqSample;
 #[cfg(not(feature = "std"))]
-use micromath::F32Ext;
+use crate::math::F32Ext;
 
 /// Points of the transform, and bins of a spectrum frame.
 pub const FFT_SIZE: usize = 64;

@@ -21,10 +21,10 @@ use super::agc::{Agc, AgcConfig, SMeter};
 use super::channel::{ChannelFilter, Passband};
 use super::filter::DcBlocker;
 use super::modulation::{FmDemodulator, IqSample};
+#[cfg(not(feature = "std"))]
+use crate::math::F32Ext;
 use crate::radio::state::AgcMode;
 use crate::types::Mode;
-#[cfg(not(feature = "std"))]
-use micromath::F32Ext;
 
 /// Lower edge of the SSB voice passband in Hz.
 pub const SSB_LOW_CUT_HZ: f32 = 200.0;
