@@ -1,0 +1,9 @@
+# The payload's linear memory: one 64 KiB page that cannot grow, with a
+# 16 KiB stack, as the middleware's own payloads use (microcontroller
+# hosts have a few hundred KiB of RAM). Only wasm32 builds read this.
+[target.wasm32-unknown-unknown]
+rustflags = [
+  "-C", "link-arg=-zstack-size=16384",
+  "-C", "link-arg=--initial-memory=65536",
+  "-C", "link-arg=--max-memory=65536",
+]

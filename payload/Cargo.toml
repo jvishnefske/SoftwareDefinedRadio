@@ -1,0 +1,26 @@
+[package]
+name = "sdr-payload"
+description = "The SDR transceiver as a middleware payload: control API on served keys, sample streams on bound channels"
+version.workspace = true
+edition = "2024"
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+# cdylib: the wasm32 image the base firmware loads. rlib: the host tests
+# and the tools crate link the same logic.
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+sdr-radio-core = { path = "../radio-core" }
+sdr-api = { path = "../api" }
+mw-payload = { workspace = true, features = ["panic-handler"] }
+# The sample batch codec (`stream::samples`), the same one the SDK uses.
+middleware = { workspace = true }
+embedded-hal = "1.0"
+heapless = "0.8"
+
+[dev-dependencies]
+# Host tests use std float maths; the wasm32 image uses micromath.
+sdr-radio-core = { path = "../radio-core", features = ["std"] }
