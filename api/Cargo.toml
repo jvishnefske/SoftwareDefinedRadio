@@ -1,0 +1,9 @@
+[package]
+name = "sdr-api"
+description = "Control API of the SDR transceiver payload: keys, messages and their codec. no_std, no dependencies"
+version.workspace = true
+edition = "2021"
+license.workspace = true
+repository.workspace = true
+
+[dependencies]

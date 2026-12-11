@@ -6,7 +6,7 @@
 # workspaces because they build for other targets.
 [workspace]
 resolver = "2"
-members = ["radio-core"]
+members = ["radio-core", "api", "payload", "iqgen", "tools"]
 exclude = ["firmware", "sdr_frontend"]
 
 [workspace.package]

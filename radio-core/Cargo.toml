@@ -20,3 +20,8 @@ micromath = "2.1"
 fixed = "1.28"
 heapless = "0.8"
 defmt = { version = "0.3", optional = true }
+
+[dev-dependencies]
+# The tests run with std float maths (as they always have); no_std builds
+# use micromath.
+sdr-radio-core = { path = ".", features = ["std"] }

@@ -1,0 +1,13 @@
+[package]
+name = "sdr-tools"
+description = "Host tools for the SDR payload: binding records for payload-sim and analysis of the simulator's output"
+version.workspace = true
+edition = "2024"
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+sdr-api = { path = "../api" }
+middleware = { workspace = true }
+sha2 = "0.10"

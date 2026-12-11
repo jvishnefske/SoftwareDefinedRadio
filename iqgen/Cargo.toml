@@ -1,0 +1,15 @@
+[package]
+name = "sdr-iqgen"
+description = "Test signal generator payload: publishes synthetic I/Q and transmit audio batches for the SDR payload"
+version.workspace = true
+edition = "2024"
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+mw-payload = { workspace = true, features = ["panic-handler"] }
+middleware = { workspace = true }
