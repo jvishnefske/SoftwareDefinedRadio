@@ -62,10 +62,12 @@ fn analyze(args: &[String]) -> Result<bool, String> {
     let min_hz = option(args, "--min-hz")?.unwrap_or(50.0);
     let mut stream = Stream::default();
     for line in std::io::stdin().lock().lines().map_while(Result::ok) {
-        if let Some(m) = simlog::parse(&line) {
-            if !m.reply && m.key == key && (from..to).contains(&m.time_ms) {
-                stream.push(&m.data);
-            }
+        if let Some(m) = simlog::parse(&line)
+            && !m.reply
+            && m.key == key
+            && (from..to).contains(&m.time_ms)
+        {
+            stream.push(&m.data);
         }
     }
     let complex = stream.channels == 2;
@@ -213,11 +215,11 @@ fn describe(m: &simlog::Message, spectrum_key: Option<&str>) -> Option<String> {
 fn decode(args: &[String]) {
     let spectrum_key = text_option(args, "--spectrum-key");
     for line in std::io::stdin().lock().lines().map_while(Result::ok) {
-        if let Some(m) = simlog::parse(&line) {
-            if let Some(text) = describe(&m, spectrum_key.as_deref()) {
-                let verb = if m.reply { "reply" } else { "publish" };
-                println!("[{:>6} ms] {verb} {} {text}", m.time_ms, m.key);
-            }
+        if let Some(m) = simlog::parse(&line)
+            && let Some(text) = describe(&m, spectrum_key.as_deref())
+        {
+            let verb = if m.reply { "reply" } else { "publish" };
+            println!("[{:>6} ms] {verb} {} {text}", m.time_ms, m.key);
         }
     }
 }
