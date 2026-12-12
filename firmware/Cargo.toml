@@ -65,9 +65,6 @@ panic-probe = { version = "0.3", features = ["print-defmt"], optional = true }
 cortex-m = { version = "0.7", features = ["critical-section-single-core", "inline-asm"], optional = true }
 cortex-m-rt = { version = "0.7", optional = true }
 
-[dev-dependencies]
-defmt-test = "0.3"
-
 [profile.release]
 codegen-units = 1
 debug = 2
