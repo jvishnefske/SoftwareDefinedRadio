@@ -1,0 +1,49 @@
+[package]
+name = "sdr-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2024"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+arbitrary = { version = "1", features = ["derive"] }
+sdr-radio-core = { path = "../radio-core" }
+sdr-api = { path = "../api" }
+sdr-payload = { path = "../payload" }
+sdr-tools = { path = "../tools" }
+mw-payload = { git = "https://github.com/jvishnefske/middleware", rev = "5151cbc7b2f82bb98667b7582066f86cfc04b98f", default-features = false }
+
+# Its own workspace: the radio workspace's members, coverage and
+# toolchain are not affected.
+[workspace]
+
+[[bin]]
+name = "cat_parser"
+path = "fuzz_targets/cat_parser.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "api_codec"
+path = "fuzz_targets/api_codec.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "simlog_parse"
+path = "fuzz_targets/simlog_parse.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "payload_requests"
+path = "fuzz_targets/payload_requests.rs"
+test = false
+doc = false
+bench = false

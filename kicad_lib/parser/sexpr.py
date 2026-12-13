@@ -36,6 +36,11 @@ SExprAtom = str
 SExprList = list["SExpr"]
 SExpr = Union[SExprAtom, SExprList]
 
+# Deepest list nesting the parser accepts. KiCad files nest a few tens of
+# levels; the limit keeps the recursive parser (and writer) well inside
+# Python's recursion limit, so hostile input is an Err, not a RecursionError.
+MAX_DEPTH = 200
+
 
 @dataclass(frozen=True)
 class Token:
@@ -189,6 +194,7 @@ class Parser:
         """
         self._tokens = tokens
         self._pos = 0
+        self._depth = 0
 
     def _peek(self) -> Token | None:
         """Return current token without advancing."""
@@ -233,8 +239,19 @@ class Parser:
             return Err(ParseError("Unexpected end of input", 0, 0))
 
         if token.type == "LPAREN":
+            if self._depth >= MAX_DEPTH:
+                return Err(
+                    ParseError(
+                        f"Lists nested deeper than {MAX_DEPTH} levels",
+                        token.line,
+                        token.column,
+                    )
+                )
             self._advance()  # Consume opening paren
-            return self._parse_list(token)
+            self._depth += 1
+            result = self._parse_list(token)
+            self._depth -= 1
+            return result
         elif token.type == "RPAREN":
             return Err(
                 ParseError("Unexpected closing paren", token.line, token.column)

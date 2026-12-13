@@ -15,6 +15,9 @@ def _needs_quoting(s: str) -> bool:
     """Check if a string needs to be quoted in S-expression output."""
     if not s:
         return True
+    # A token that starts with ';' would be read back as a comment.
+    if s.startswith(";"):
+        return True
     for ch in s:
         if ch in ' \t\n\r"()':
             return True

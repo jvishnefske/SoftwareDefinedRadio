@@ -56,8 +56,10 @@ impl CatParser {
 
         let cmd = core::str::from_utf8(&self.buffer).ok()?;
 
-        // Parse based on first two characters (Kenwood style)
-        match &cmd[..2] {
+        // Parse based on first two characters (Kenwood style). Commands
+        // are ASCII; a multi-byte character there is not a command.
+        let head = cmd.get(..2)?;
+        match head {
             "FA" => self.parse_frequency(cmd, false),
             "FB" => self.parse_frequency(cmd, true),
             "MD" => self.parse_mode(cmd),
@@ -80,7 +82,12 @@ impl CatParser {
             "RA" => self.parse_att(cmd),
             "UP" => Some(CatCommand::TuneUp),
             "DN" => Some(CatCommand::TuneDown),
-            _ => Some(CatCommand::Unknown(cmd.chars().take(2).collect())),
+            _ => {
+                let mut name = String::new();
+                // Two bytes always fit the four of `Unknown`.
+                let _ = name.push_str(head);
+                Some(CatCommand::Unknown(name))
+            }
         }
     }
 
@@ -90,7 +97,7 @@ impl CatParser {
             Some(CatCommand::ReadFrequency(vfo_b))
         } else if cmd.len() >= 13 {
             // Set: FAnnnnnnnnnn; (11 digits)
-            let freq_str = &cmd[2..13];
+            let freq_str = cmd.get(2..13)?;
             let hz: u32 = freq_str.parse().ok()?;
             let freq = Frequency::from_hz(hz)?;
             Some(CatCommand::SetFrequency(freq, vfo_b))
@@ -134,7 +141,7 @@ impl CatParser {
         if cmd.len() == 2 || cmd.len() == 3 {
             Some(CatCommand::ReadAfGain)
         } else if cmd.len() >= 6 {
-            let gain: u8 = cmd[3..6].parse().ok()?;
+            let gain: u8 = cmd.get(3..6)?.parse().ok()?;
             Some(CatCommand::SetAfGain(gain))
         } else {
             None
@@ -145,7 +152,7 @@ impl CatParser {
         if cmd.len() == 2 {
             Some(CatCommand::ReadPower)
         } else if cmd.len() >= 5 {
-            let pwr: u8 = cmd[2..5].parse().ok()?;
+            let pwr: u8 = cmd.get(2..5)?.parse().ok()?;
             Some(CatCommand::SetPower(PowerLevel::from_percent(pwr)))
         } else {
             None
@@ -192,7 +199,7 @@ impl CatParser {
 
     fn parse_agc(&self, cmd: &str) -> Option<CatCommand> {
         if cmd.len() >= 5 {
-            let agc: u8 = cmd[2..5].parse().ok()?;
+            let agc: u8 = cmd.get(2..5)?.parse().ok()?;
             Some(CatCommand::SetAgc(agc))
         } else {
             Some(CatCommand::ReadAgc)
@@ -219,7 +226,7 @@ impl CatParser {
 
     fn parse_att(&self, cmd: &str) -> Option<CatCommand> {
         if cmd.len() >= 4 {
-            let on = cmd[2..4].parse::<u8>().ok()? > 0;
+            let on = cmd.get(2..4)?.parse::<u8>().ok()? > 0;
             Some(CatCommand::SetAtt(on))
         } else {
             Some(CatCommand::ReadAtt)

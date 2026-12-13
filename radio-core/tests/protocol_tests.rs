@@ -567,3 +567,48 @@ fn test_response_as_bytes() {
 
 // Note: to_radio_event tests are only available in embedded mode
 // as they require the RadioEvent type from crate::radio::state
+
+// ============================================================================
+// Non-ASCII input (found by fuzz/cat_parser)
+// ============================================================================
+
+fn feed_all(parser: &mut CatParser, text: &str) -> Option<CatCommand> {
+    let mut last = None;
+    for byte in text.bytes() {
+        if let Some(command) = parser.feed(byte) {
+            last = Some(command);
+        }
+    }
+    last
+}
+
+#[test]
+fn test_multibyte_command_name_is_not_a_command() {
+    let mut parser = CatParser::new();
+    // 'é' straddles the two-byte command name: this used to panic slicing it.
+    assert!(feed_all(&mut parser, "Fé;").is_none());
+    // A name of two 3-byte characters used to overflow `Unknown`'s String<4>.
+    assert!(feed_all(&mut parser, "€€;").is_none());
+    // The parser is still usable afterwards.
+    assert!(matches!(
+        feed_all(&mut parser, "FA00007074000;"),
+        Some(CatCommand::SetFrequency(_, false))
+    ));
+}
+
+#[test]
+fn test_multibyte_arguments_are_refused() {
+    let mut parser = CatParser::new();
+    for text in ["FA0000707400é;", "AG0é0;", "PC0é;", "GT0é;", "RAé;"] {
+        assert!(feed_all(&mut parser, text).is_none(), "{text:?}");
+    }
+}
+
+#[test]
+fn test_unknown_command_keeps_its_name() {
+    let mut parser = CatParser::new();
+    match feed_all(&mut parser, "ZZ1;") {
+        Some(CatCommand::Unknown(name)) => assert_eq!(name.as_str(), "ZZ"),
+        other => panic!("{other:?}"),
+    }
+}

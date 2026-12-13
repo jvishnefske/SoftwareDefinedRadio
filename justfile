@@ -22,3 +22,21 @@ sim: build
 deploy: build
     {{mw}} bind {{wasm}}/sdr_payload.wasm {{streams}}
     {{mw}} upload --start {{wasm}}/sdr_payload.wasm
+
+# Fuzz every target for FUZZ_SECONDS each (default 60); needs nightly,
+# cargo-fuzz and atheris (fuzz/README.md)
+fuzz:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    secs="${FUZZ_SECONDS:-60}"
+    (
+        cd fuzz
+        for t in $(cargo fuzz list); do
+            args=(-max_total_time="$secs")
+            if [ -f "$t.dict" ]; then args+=(-dict="$t.dict"); fi
+            cargo fuzz run "$t" -- "${args[@]}"
+        done
+    )
+    mkdir -p fuzz/artifacts/sexpr
+    python3 fuzz/fuzz_sexpr.py fuzz/corpus/sexpr -dict=fuzz/sexpr.dict \
+        -max_total_time="$secs" -artifact_prefix=fuzz/artifacts/sexpr/
