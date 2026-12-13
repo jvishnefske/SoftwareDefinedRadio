@@ -1,0 +1,6 @@
+[    0 ms] publish radio/info 0x0002004000
+[  120 ms] reply radio/set 0100deadbeef
+[  120 ms] reply radio/set -
+[  250 ms] node-a publish radio/status ready now
+[ 1000 ms] publish radio/text hello world
+not a line

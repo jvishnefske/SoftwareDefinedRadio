@@ -1,0 +1,5 @@
+# cargo-fuzz needs nightly (-Zsanitizer); the radio workspace keeps the
+# toolchain CI pins.
+[toolchain]
+channel = "nightly"
+profile = "minimal"

@@ -55,7 +55,8 @@ pub mod simlog {
     }
 
     fn hex(text: &str) -> Option<Vec<u8>> {
-        if !text.len().is_multiple_of(2) {
+        // `from_str_radix` alone would also take a sign (`+f`).
+        if !text.len().is_multiple_of(2) || !text.bytes().all(|b| b.is_ascii_hexdigit()) {
             return None;
         }
         (0..text.len() / 2)
@@ -256,9 +257,14 @@ mod tests {
             "[     0 ms] gpio 2 = low",
             "[ x ms] publish a/b 0x00",
             "[     5 ms] reply app/x zz",
+            // A sign is not a hex digit (found by fuzz/simlog_parse).
+            "[     5 ms] reply app/x +f+f",
         ] {
             assert_eq!(simlog::parse(other), None, "{other}");
         }
+        // Nor in a publication: `0x-1` is text, not the byte 0x01.
+        let m = simlog::parse("[     5 ms] publish app/x 0x-1").unwrap();
+        assert_eq!(m.data, b"0x-1");
     }
 
     fn batch(first: u64, channels: u8, values: &[i16]) -> Vec<u8> {
