@@ -1201,6 +1201,7 @@ dependencies = [
  "js-sys",
  "leptos",
  "sdr-dsp-core",
+ "syn 2.0.119",
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",

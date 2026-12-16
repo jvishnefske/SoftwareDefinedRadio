@@ -61,4 +61,8 @@ wasm-bindgen-futures = "0.4"
 console_error_panic_hook = { workspace = true }
 sdr-dsp-core = { workspace = true }
 
+[build-dependencies]
+# leptos_macro 0.6.15 uses syn::visit_mut without declaring the feature; unify on the host graph.
+syn = { version = "2", default-features = false, features = ["visit-mut"] }
+
 [dev-dependencies]
