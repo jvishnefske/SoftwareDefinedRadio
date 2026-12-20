@@ -34,9 +34,12 @@ jobs:
       - name: Build frontend docs
         run: cargo doc --manifest-path sdr_frontend/Cargo.toml --no-deps
 
-      - name: Create index page
+      - name: Stage docs and create index page
         run: |
-          mkdir -p target/doc
+          rm -rf target/doc
+          mkdir -p target/doc/firmware target/doc/frontend
+          cp -a firmware/target/doc/. target/doc/firmware/
+          cp -a sdr_frontend/target/doc/. target/doc/frontend/
           cat > target/doc/index.html << 'EOF'
           <!DOCTYPE html>
           <html>
@@ -53,26 +56,35 @@ jobs:
             <h1>SDR Transceiver Documentation</h1>
             <h2>Firmware</h2>
             <ul>
-              <li><a href="sdr_firmware/index.html">sdr_firmware</a> - Embedded firmware (STM32G474)</li>
+              <li><a href="firmware/sdr_firmware/index.html">sdr_firmware</a> - Embedded firmware (STM32G474)</li>
             </ul>
             <h2>Frontend</h2>
             <ul>
-              <li><a href="sdr_dsp_core/index.html">sdr_dsp_core</a> - DSP primitives (no_std)</li>
-              <li><a href="sdr_dsp_wasm/index.html">sdr_dsp_wasm</a> - WASM AudioWorklet bindings</li>
-              <li><a href="sdr_mode_psk31/index.html">sdr_mode_psk31</a> - PSK31 digital mode codec</li>
-              <li><a href="sdr_ui/index.html">sdr_ui</a> - Leptos web UI</li>
+              <li><a href="frontend/sdr_dsp_core/index.html">sdr_dsp_core</a> - DSP primitives (no_std)</li>
+              <li><a href="frontend/sdr_dsp_wasm/index.html">sdr_dsp_wasm</a> - WASM AudioWorklet bindings</li>
+              <li><a href="frontend/sdr_mode_psk31/index.html">sdr_mode_psk31</a> - PSK31 digital mode codec</li>
+              <li><a href="frontend/sdr_ui/index.html">sdr_ui</a> - Leptos web UI</li>
             </ul>
           </body>
           </html>
           EOF
+          for page in \
+            target/doc/index.html \
+            target/doc/firmware/sdr_firmware/index.html \
+            target/doc/frontend/sdr_dsp_core/index.html \
+            target/doc/frontend/sdr_dsp_wasm/index.html \
+            target/doc/frontend/sdr_mode_psk31/index.html \
+            target/doc/frontend/sdr_ui/index.html; do
+            test -f "$page" || { echo "Missing staged doc: $page"; exit 1; }
+          done
 
       - name: Setup Pages
         if: github.event_name == 'push'
-        uses: actions/configure-pages@v4
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 
       - name: Upload artifact
         if: github.event_name == 'push'
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: target/doc
 
@@ -87,4 +99,4 @@ jobs:
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
