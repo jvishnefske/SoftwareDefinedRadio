@@ -12,6 +12,9 @@ from typing import Sequence
 from .primitives import Point, Position, Stroke, Fill, Effects, Property, UUID
 from .enums import PinElectricalType, PinShape, PinOrientation, FillType
 
+DEFAULT_PIN_NAMES_OFFSET = 0.508
+"""KiCad's default pin name offset in mm, used when a symbol omits ``(pin_names (offset ...))``."""
+
 
 @dataclass(frozen=True)
 class PinDef:
@@ -288,7 +291,7 @@ class SymbolDef:
     power: bool = False
     pin_numbers_hide: bool = False
     pin_names_hide: bool = False
-    pin_names_offset: float = 0.508
+    pin_names_offset: float = DEFAULT_PIN_NAMES_OFFSET
 
     @property
     def reference(self) -> str:

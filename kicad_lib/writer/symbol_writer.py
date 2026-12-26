@@ -8,6 +8,7 @@ from __future__ import annotations
 from ..parser.sexpr import SExpr, SExprList
 from ..types.primitives import Position, Stroke, Fill, Effects, Property
 from ..types.symbol import (
+    DEFAULT_PIN_NAMES_OFFSET,
     PinDef,
     Rectangle,
     Circle,
@@ -225,7 +226,9 @@ def _write_symbol_def(sym: SymbolDef) -> SExprList:
         result.append(["pin_numbers", "hide"])
     if sym.pin_names_hide:
         result.append(["pin_names", "hide"])
-    if sym.pin_names_offset != 0.508:
+    # Compare as written: the offset is emitted only when it would differ from the
+    # default in the file, so float noise (0.508000001) never adds a redundant entry.
+    if format_number(sym.pin_names_offset) != format_number(DEFAULT_PIN_NAMES_OFFSET):
         result.append(make_sexpr("pin_names", make_sexpr("offset", sym.pin_names_offset)))
 
     # Units
