@@ -12,6 +12,7 @@ from ..result import Result, Ok, Err
 from ..types.primitives import Point, Position, Stroke, Fill, Effects, Font, Property
 from ..types.enums import PinElectricalType, PinShape, FillType
 from ..types.symbol import (
+    DEFAULT_PIN_NAMES_OFFSET,
     PinDef,
     Rectangle,
     Circle,
@@ -380,7 +381,7 @@ def _parse_symbol_def(expr: SExprList) -> SymbolDef:
     power = False
     pin_numbers_hide = False
     pin_names_hide = False
-    pin_names_offset = 0.508
+    pin_names_offset = DEFAULT_PIN_NAMES_OFFSET
 
     for item in expr[2:]:
         if not isinstance(item, list) or len(item) == 0:
