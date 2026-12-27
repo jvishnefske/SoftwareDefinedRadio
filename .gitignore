@@ -67,3 +67,6 @@ target
 /target/
 /.tools/
 /build/
+lcov*.info
+coverage-python.xml
+.coverage

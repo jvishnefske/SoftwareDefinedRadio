@@ -5,6 +5,8 @@ on:
     branches: [main, master, develop]
   pull_request:
     branches: [main, master, develop]
+    # ready_for_review re-runs the checks, including the SonarCloud scan, when a draft is marked ready.
+    types: [opened, synchronize, reopened, ready_for_review]
 
 permissions:
   contents: read
@@ -104,13 +106,83 @@ jobs:
         run: |
           cargo llvm-cov report --summary-only | tee coverage-summary.txt
           echo "::notice title=Coverage (regions, functions, lines)::$(grep '^TOTAL' coverage-summary.txt | tr -s ' ')"
+      # The browser front end's own workspace (DSP core, PSK31 mode, wasm bindings, UI).
+      - name: Coverage (front end workspace)
+        run: |
+          cargo llvm-cov --manifest-path sdr_frontend/Cargo.toml --workspace --locked --lcov --output-path lcov-frontend.info
+          cargo llvm-cov report --manifest-path sdr_frontend/Cargo.toml --summary-only | tee coverage-frontend.txt
+          echo "::notice title=Front end coverage (regions, functions, lines)::$(grep '^TOTAL' coverage-frontend.txt | tr -s ' ')"
       - name: Upload lcov report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: lcov
-          path: lcov.info
+          path: |
+            lcov.info
+            lcov-frontend.info
           if-no-files-found: ignore
+
+  python:
+    name: Python (kicad_lib tests + coverage)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - name: Install coverage
+        run: python -m pip install coverage==7.18.1
+      # Settings in .coveragerc (source, omit, relative paths).
+      - name: Tests with coverage
+        run: |
+          python -m coverage run -m unittest discover -s kicad_lib/tests -t .
+          python -m coverage report | tee coverage-python.txt
+          python -m coverage xml -o coverage-python.xml
+          echo "::notice title=kicad_lib line coverage::$(grep '^TOTAL' coverage-python.txt | tr -s ' ')"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-python
+          path: coverage-python.xml
+          if-no-files-found: error
+
+  sonar:
+    # CI analysis, so SonarCloud gets the coverage reports (automatic analysis can't
+    # import them). Needs the SONAR_TOKEN secret and automatic analysis turned off.
+    name: SonarCloud
+    needs: [coverage, python]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # full history for blame and new-code detection
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+          components: clippy
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: lcov
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: coverage-python
+      - name: Check for the SonarCloud token
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          if [ -z "$SONAR_TOKEN" ]; then
+            echo "::error::SONAR_TOKEN secret is not set; SonarCloud can't receive this analysis."
+            exit 1
+          fi
+      - name: SonarCloud scan
+        uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
   payload:
     name: Payload (wasm32, ABI check, simulator)

@@ -178,6 +178,10 @@ class WireDanglingRule:
                     if (label.position.x, label.position.y) == pt:
                         connections += 1
 
+                for label in schematic.global_labels:
+                    if (label.position.x, label.position.y) == pt:
+                        connections += 1
+
                 # Check for junctions
                 for junction in schematic.junctions:
                     if (junction.position.x, junction.position.y) == pt:

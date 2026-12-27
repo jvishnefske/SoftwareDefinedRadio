@@ -1,0 +1,8 @@
+# Coverage of the kicad_lib helper library (.github/workflows/ci.yml, job "python").
+# Measured from the repository root with relative paths, so SonarCloud resolves
+# coverage-python.xml to the files it scans.
+[run]
+source = .
+include = kicad_lib/*
+omit = kicad_lib/tests/*
+relative_files = True
