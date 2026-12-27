@@ -133,7 +133,7 @@ jobs:
         with:
           python-version: '3.13'
       - name: Install coverage
-        run: python -m pip install coverage==7.18.1
+        run: 'python -m pip install --only-binary :all: coverage==7.18.1'
       # Settings in .coveragerc (source, omit, relative paths).
       - name: Tests with coverage
         run: |
