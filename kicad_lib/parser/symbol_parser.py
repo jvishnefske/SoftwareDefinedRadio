@@ -155,28 +155,18 @@ def _parse_property(expr: SExprList) -> Property:
 
 def _parse_pin(expr: SExprList) -> PinDef:
     """Parse a pin from (pin type shape (at ...) (length ...) (name ...) (number ...))."""
-    # First two elements after 'pin' are type and shape
-    electrical_type = PinElectricalType.UNSPECIFIED
-    shape = PinShape.LINE
-
-    idx = 1
-    while idx < len(expr) and isinstance(expr[idx], str):
-        val = expr[idx]
-        # Check if it's an electrical type
-        try:
-            electrical_type = PinElectricalType.from_string(val)
-            idx += 1
-            continue
-        except (KeyError, ValueError):
-            pass
-        # Check if it's a shape
-        try:
-            shape = PinShape.from_string(val)
-            idx += 1
-            continue
-        except (KeyError, ValueError):
-            pass
-        idx += 1
+    # The leading atoms are the electrical type and then the graphic shape, in that order.
+    # Both from_string lookups fall back to a default instead of failing, so the atoms are
+    # read by position: trying each atom as either kind would read the shape as a type.
+    atoms = []
+    for item in expr[1:]:
+        if not isinstance(item, str):
+            break
+        atoms.append(item)
+    electrical_type = (
+        PinElectricalType.from_string(atoms[0]) if atoms else PinElectricalType.UNSPECIFIED
+    )
+    shape = PinShape.from_string(atoms[1]) if len(atoms) > 1 else PinShape.LINE
 
     position = _parse_position(expr)
 
